@@ -248,18 +248,15 @@ class TestWatchdogWithRealTmux(unittest.TestCase):
         self._fakebin_dir.cleanup()
 
     def _make_fake_claude_binary(self) -> Path:
-        # A symlink named "claude" pointing at the real `sleep` binary,
+        # A symlink named "claude" pointing at the real `bash` binary,
         # invoked by absolute path. Linux sets a process's comm (what
         # tmux's pane_current_command reads) from the exact name passed to
-        # execve() for a real ELF binary, regardless of symlink target -
-        # this is well-defined and version-independent. A `#!/bin/bash`
-        # shebang script named "claude" was tried first and rejected: comm
-        # assignment for shebang scripts goes through binfmt_script and a
-        # shell's "exec last command" optimization, and empirically gave
-        # inconsistent results (passed in isolation, failed as part of the
-        # full suite, failed in CI) - not reliable enough to depend on.
+        # execve() for a real ELF binary, regardless of symlink target.
+        # Not `sleep`: where coreutils is one multi-call binary (Ubuntu
+        # 26.04) it picks the tool from that name and exits at once. Not a
+        # `#!/bin/bash` script either: comm was inconsistent for those.
         fake_claude = Path(self._fakebin_dir.name) / "claude"
-        fake_claude.symlink_to(shutil.which("sleep"))
+        fake_claude.symlink_to(shutil.which("bash"))
         return fake_claude
 
     def _run_watchdog(self, dry_run: bool) -> subprocess.CompletedProcess:
@@ -271,7 +268,7 @@ class TestWatchdogWithRealTmux(unittest.TestCase):
 
     def test_healthy_session_with_live_claude_pane_passes_silently(self):
         fake_claude = self._make_fake_claude_binary()
-        subprocess.run(["tmux", "new-session", "-d", "-s", self.session, str(fake_claude), "100"], check=True)
+        subprocess.run(["tmux", "new-session", "-d", "-s", self.session, str(fake_claude), "-c", "read -t 100"], check=True)
         result = self._run_watchdog(dry_run=True)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.strip(), "")
