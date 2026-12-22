@@ -58,6 +58,21 @@ class TestRelayArgv(unittest.TestCase):
         self.assertEqual(argv[tools_idx + 1], "ListAgents")
         self.assertEqual(argv[tools_idx + 2], "SendMessage")
 
+    def test_relay_session_has_a_stable_name(self):
+        # Without --name each one-shot gets a random name and the receiver
+        # cannot tell who sent the message.
+        captured = {}
+
+        def fake_run(argv, **kwargs):
+            captured["argv"] = argv
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        with patch("subprocess.run", side_effect=fake_run):
+            relay.relay(self.home, {"target_tmux_session": "claude"}, "hello")
+
+        argv = captured["argv"]
+        self.assertEqual(argv[argv.index("--name") + 1], "fleetbroker")
+
     def test_timeout_is_configurable_but_defaults_to_180(self):
         captured = {}
 

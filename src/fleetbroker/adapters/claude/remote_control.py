@@ -21,8 +21,13 @@ from ... import journal
 # hardening measure, not just prompt wording, since prompt instructions alone
 # are not a security boundary. Probes cannot override any of this - they
 # only ever supply a message body.
+RELAY_SESSION_NAME = "fleetbroker"
+
 RELAY_ARGV_PREFIX = [
     "claude", "-p",
+    # Without a name each one-shot gets a random one, and the receiving
+    # session cannot tell who sent the message.
+    "--name", RELAY_SESSION_NAME,
     "--strict-mcp-config",
     "--mcp-config", '{"mcpServers":{}}',
     "--allowed-tools", "ListAgents", "SendMessage",
