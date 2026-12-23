@@ -8,6 +8,7 @@ extra data store. Labels carry all the policy inputs:
   size:S / M / L          - effort tag, same convention
   site:shared             - open to any site to claim
   site:<name>             - reserved for one site only, invisible to others
+  needs-user-present      - never offered: an unattended session may not start it
   claimed-by:<name>       - added by the *receiving* Claude session at claim
                             time (never by this probe - gather() only reads),
                             via `gh issue edit --add-assignee @me --add-label
@@ -25,6 +26,7 @@ from ..timeutil import parse_iso_timestamp
 
 FAIRNESS_WINDOW_DAYS_DEFAULT = 7
 _PRIORITY_RANK = {"P1": 1, "P2": 2, "P3": 3}
+_USER_PRESENT_LABEL = "needs-user-present"
 
 
 def default_state() -> dict[str, Any]:
@@ -85,6 +87,8 @@ def prepare_state(state: dict[str, Any], data: dict[str, Any], now: datetime) ->
         if issue["state"] != "OPEN":
             continue
         if _label_value(issue, "claimed-by:") is not None:
+            continue
+        if _label_value(issue, _USER_PRESENT_LABEL) is not None:
             continue
         site_label = _label_value(issue, "site:")
         if site_label is not None and site_label not in ("shared", my_site):

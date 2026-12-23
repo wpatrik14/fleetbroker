@@ -38,6 +38,12 @@ class TestCandidateFiltering(unittest.TestCase):
         )
         self.assertEqual(derived["candidates"], [])
 
+    def test_excludes_needs_user_present(self):
+        derived = prepare_state(
+            {}, gathered([issue(1, labels=["site:home", "needs-user-present"])]), NOW
+        )
+        self.assertEqual(derived["candidates"], [])
+
     def test_excludes_reserved_for_other_site(self):
         derived = prepare_state({}, gathered([issue(1, labels=["site:site-b"])]), NOW)
         self.assertEqual(derived["candidates"], [])
