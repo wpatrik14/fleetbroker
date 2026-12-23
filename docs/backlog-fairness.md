@@ -24,6 +24,8 @@ independently-readable source of truth both sites poll.
 - `site:shared` — open to any known site. `site:<name>` — reserved for one
   site, invisible as a candidate to every other site. No label at all behaves
   like `site:shared`.
+- `needs-user-present` — never offered to any site. An unattended session may
+  not start it, so notifying about it would repeat on every cooldown.
 - `claimed-by:<name>` — the lock. Added by the **receiving Claude session**
   at claim time (`gh issue edit <n> -R <repo> --add-assignee @me --add-label
   claimed-by:<name>`), never by the probe itself - `gather()` only reads. This
